@@ -33,7 +33,9 @@ Set these on the Terminus app service:
 * `RAILWAY_RUN_UID`: `0`
 
 `RAILWAY_RUN_UID=0` avoids write permission issues with Railway volumes when
-the image otherwise runs as the non-root `app` user.
+the image otherwise runs as the non-root `app` user. The Docker image marks
+`/app` as a safe Git directory so Terminus can still compute version metadata
+when Railway runs the container as root.
 
 == Verification
 

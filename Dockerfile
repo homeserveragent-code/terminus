@@ -95,6 +95,7 @@ STEPS
 
 RUN groupadd --system --gid 1000 app && \
     useradd app --uid 1000 --gid 1000 --create-home --shell /bin/bash && \
+    git config --system --add safe.directory /app && \
     chown -R app:app . log public tmp
 
 USER 1000:1000
