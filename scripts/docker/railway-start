@@ -1,0 +1,46 @@
+#! /usr/bin/env bash
+set -euo pipefail
+
+prepare_public_link() {
+  local destination=$1
+  local target=$2
+
+  mkdir -p "$target"
+
+  if [ -L "$destination" ]; then
+    rm "$destination"
+  elif [ -d "$destination" ] && [ -z "$(find "$destination" \( -type f -o -type l \) -print -quit)" ]; then
+    rm -rf "$destination"
+  elif [ -e "$destination" ]; then
+    echo "Refusing to replace non-empty $destination with a storage symlink." >&2
+    exit 1
+  fi
+
+  ln -s "$target" "$destination"
+}
+
+mkdir -p log public storage tmp
+prepare_public_link public/fonts /app/storage/fonts
+prepare_public_link public/uploads /app/storage/uploads
+mkdir -p /app/storage/uploads/cache
+
+bundle exec sidekiq -r ./config/sidekiq.rb &
+sidekiq_pid=$!
+
+bundle exec puma --config ./config/puma.rb &
+puma_pid=$!
+
+shutdown() {
+  kill -TERM "$puma_pid" "$sidekiq_pid" 2>/dev/null || true
+  wait "$puma_pid" "$sidekiq_pid" 2>/dev/null || true
+}
+
+trap shutdown INT TERM
+
+set +e
+wait -n "$puma_pid" "$sidekiq_pid"
+status=$?
+set -e
+
+shutdown
+exit "$status"

@@ -1,0 +1,47 @@
+= Railway Deployment
+
+This deployment is tuned for a first BYOD Railway install where Terminus keeps
+uploads and synced fonts on the local filesystem.
+
+== Topology
+
+Create these Railway services:
+
+* one Terminus app service from this fork
+* one Postgres service
+* one Redis service
+* one persistent volume mounted on the Terminus app service at `/app/storage`
+
+The app service runs both Puma and Sidekiq via `scripts/docker/railway-start`.
+This keeps `public/uploads` and `public/fonts` visible to both the web app and
+background jobs by symlinking them into `/app/storage`. Do not split web and
+worker services until uploads and generated assets are moved to shared object
+storage.
+
+== Required Variables
+
+Set these on the Terminus app service:
+
+* `API_URI`: the public Railway URL for the app, for example
+  `https://${{RAILWAY_PUBLIC_DOMAIN}}`
+* `APP_SECRET`: a stable generated secret
+* `APP_SETUP`: `true`
+* `DATABASE_URL`: `${{Postgres.DATABASE_URL}}`
+* `KEYVALUE_URL`: `${{Redis.REDIS_URL}}`
+* `HANAMI_PORT`: `3000`
+* `PORT`: `3000`
+* `RAILWAY_RUN_UID`: `0`
+
+`RAILWAY_RUN_UID=0` avoids write permission issues with Railway volumes when
+the image otherwise runs as the non-root `app` user.
+
+== Verification
+
+After deployment:
+
+* confirm `/up` returns `200`
+* confirm first boot compiles assets and runs migrations
+* confirm Sidekiq starts in the same deployment logs
+* register the first user
+* upload or generate a file and confirm it survives a redeploy
+* confirm `API_URI` exactly matches the URL used by your BYOD device
